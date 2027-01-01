@@ -1,0 +1,8 @@
+look at lantern
+take, lanterns.zebra "apple" it's
+ x  X   sixteen sixteenth 23 24
+a b c d e f g h i j k l
+LOOK
+,,
+foo(bar);x
+quit

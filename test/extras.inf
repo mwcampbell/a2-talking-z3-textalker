@@ -1,0 +1,34 @@
+! extras.inf - a small version 3 game for checking what CZECH doesn't: the parser, word wrap,
+! accents, windows, output stream 3, and random numbers.  It doesn't need a library:
+!     inform -v3 -~S test/extras.inf build/extras.z3
+!     test/play.py --commands test/extras.txt build/extras.z3
+! It's right if only the beep and the two lines in the upper window are missing.
+Global loc; Global score; Global turns; Global flag;
+Array text -> 62; Array parse -> 42; Array tab -> 80; Array tab2 -> 40;
+Object rock "the quite remarkably long-winded rock of ages and ages";
+[ Main i n;
+  if (i) Words();
+  loc = rock; score = -5; turns = 1234;
+  print "Accents: @:a@:o@:u @'e@`a@^o @ss @ae @cc @!! @?? @LL.^";
+  print "Long: ", "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz", " end.^";
+  print "Exactly thirty-nine characters long now^Next line.^";
+  print "Exactly forty characters long in all now^Next line.^";
+  @output_stream 3 tab; print "in memory"; @output_stream 3 tab2; print "nested^"; @output_stream -3; print "!"; @output_stream -3;
+  print Count(tab), " "; for (i=0:i<Count(tab):i++) print (char) tab->(i+2);
+  print " ", Count(tab2), " "; for (i=0:i<(Count(tab2))-1:i++) print (char) tab2->(i+2); print "^";
+  @random -7 -> i; n = random(1000); @random -7 -> i; if (n == random(1000)) print "Seed ok.^"; else print "Seed WRONG.^";
+  @random 0 -> i; flag = 0; for (i=0:i<500:i++) { n = random(6); if (n < 1 || n > 6) flag = 1; } if (flag) print "Range WRONG.^"; else print "Range ok.^";
+  @split_window 3; @set_window 1; print "Upper one^Upper two"; @set_window 0; print "Lower window.^";
+  for (i = 0: i < 30: i++) print "Line ", i, ".^";
+  @sound_effect 1;
+  text->0 = 60; parse->0 = 10;
+  do { print "^>"; @sread text parse;
+    print "Words ", parse->1, ":";
+    for (i = 0: i < parse->1: i++) { n = (parse+2+4*i)-->0; if (n) print " yes"; else print " no"; print " ", parse->(4+4*i), "/", parse->(5+4*i); }
+    print "^"; flag = (parse->1 == 1 && Count(parse+2) == 'quit'); } until (flag);
+  @split_window 0; print "Bye.^"; @show_status; @quit; ];
+! the first word of an array of bytes
+[ Count a; return a-->0; ];
+
+! these go in the dictionary
+[ Words; return 'look' + 'take' + 'lantern' + 'x' + 'a.b' + 'sixteen//' + 'zebra' + 'apple' + ',' + 'it^s' + '23'; ];

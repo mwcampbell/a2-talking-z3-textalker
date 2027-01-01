@@ -33,7 +33,8 @@ TAPS[2] = mem:install_read_tap(0xc000, 0xc000, "kbd", function(o, d)
   -- only the loops that wait for input: Textalker's (several, $D3CA-$D458) or
   -- the ROM's.  Polling during speech or computation doesn't count.
   local pc = cpu.state["CURPC"].value
-  if (pc >= 0xd300 and pc < 0xd500) or pc >= 0xfd00 or pc < 0xd000 and pc >= 0xc000 then polls = polls + 1 end
+  -- The interpreter has code at the same addresses as Textalker, in bank 2.
+  if pc >= 0xd300 and pc < 0xd500 and mem:read_u8(0xc011) < 0x80 or pc >= 0xfd00 or pc < 0xd000 and pc >= 0xc000 then polls = polls + 1 end
 end)
 
 -- Press keys on the keyboard matrix, for what the natural keyboard can't type
@@ -116,10 +117,19 @@ emu.register_periodic(function()
   elseif cmd == "swap" then   -- swap a disk image into drive 1
     out("SWAP", arg)
     for tag, img in pairs(m.images) do if tag:find("diskiing:0") then img:unload(); img:load(arg) end end
+  elseif cmd == "regs" then
+    local r = {}
+    for _, k in ipairs({"PC", "A", "X", "Y", "SP"}) do r[#r + 1] = k .. "=" .. string.format("%X", cpu.state[k].value) end
+    out("REGS", table.concat(r, " "))
   elseif cmd == "peek" then
     local a, n = arg:match("(%x+) (%d+)"); a = tonumber(a, 16); local s = ""
     for k = 0, n - 1 do s = s .. string.format("%02x ", mem:read_u8(a + k)) end
     out("PEEK", string.format("%04X: %s", a, s))
+  elseif cmd == "saveaux" then   -- dump auxiliary memory, $0200-$BFFF
+    local f = io.open(arg, "wb"); local old = mem:read_u8(0xc013) >= 0x80
+    mem:write_u8(0xc003, 0)
+    for a = 0x200, 0xbfff do f:write(string.char(main(a))) end; f:close()
+    mem:write_u8(old and 0xc003 or 0xc002, 0)
   elseif cmd == "load" then   -- load a file into main memory: load ADDRESS FILE
     local a, name = arg:match("(%x+) (.+)"); a = tonumber(a, 16)
     local f = io.open(name, "rb"); local s = f:read("a"); f:close()

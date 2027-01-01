@@ -7,7 +7,7 @@ usage: compare_frotz.py GAME.z3 COMMANDS LOG      check a log of a run in MAME
 COMMANDS has one game command per line.  Random events, prompts that run
 together, and Frotz's own warnings show up as missing; look at each.
 """
-import re, shutil, subprocess, sys
+import os, re, shutil, subprocess, sys, tempfile
 if sys.argv[1] == "--steps":
     print("idle\nkeys y\nidle\nmore\nmore")
     for c in open(sys.argv[2]).read().split("\n"):
@@ -15,8 +15,9 @@ if sys.argv[1] == "--steps":
     sys.exit()
 game, cmds, log = sys.argv[1:]
 frotz = shutil.which("dfrotz") or "/usr/games/dfrotz"
-out = subprocess.run([frotz, "-m", "-p", "-s", "1", "-w", "255", "-h", "255", game], input=open(cmds, "rb").read(),
-                     capture_output=True, timeout=20).stdout.decode("latin1")
+with tempfile.TemporaryDirectory() as tmp:       # in case the game makes a transcript
+    out = subprocess.run([frotz, "-m", "-p", "-s", "1", "-w", "255", "-h", "255", os.path.abspath(game)],
+                         input=open(cmds, "rb").read(), capture_output=True, timeout=20, cwd=tmp).stdout.decode("latin1")
 letters = lambda s: re.sub("[^A-Z0-9]", "", s.upper())
 said, text = "", open(log, errors="replace").read()
 for l in text.split("\n"):

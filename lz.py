@@ -154,3 +154,64 @@ def compress(data):
     w.bit(1)
     w.gamma(END)
     return bytes(w.out)
+
+
+def decompress(data, limit=None):
+    """Undo `compress`.  If `limit` is given, fail if more than that many bytes more have
+    come out than have gone in, at any point."""
+    out, pos, acc, distance = bytearray(), 0, [0, 0], 0
+
+    def byte():
+        nonlocal pos
+        pos += 1
+        return data[pos - 1]
+
+    def bit():
+        if not acc[1]:
+            acc[:] = byte(), 8
+        acc[1] -= 1
+        return acc[0] >> acc[1] & 1
+
+    def gamma(first=None):
+        n = 1
+        while not (bit() if first is None else first):
+            first = None
+            n = n * 2 + bit()
+        return n
+
+    def copy(n):
+        for _ in range(n):
+            out.append(out[-distance])
+        check()
+
+    def check():
+        if limit is not None and len(out) - pos > limit:
+            raise ValueError("it overwrote itself")
+
+    match = False
+    while True:
+        if not match:
+            for _ in range(gamma()):
+                out.append(byte())
+            check()
+            match = bit()
+            if not match:
+                copy(gamma())
+                match = bit()
+                continue
+        high = gamma()
+        if high == END:
+            return bytes(out)
+        low = byte()
+        distance = (high - 1) * 128 + (low >> 1) + 1
+        copy(gamma(low & 1) + 1)
+        match = bit()
+
+
+def in_place(packed, ahead):
+    """Can this be decompressed to a place that's `ahead` bytes before it, and overlaps it?"""
+    try:
+        decompress(packed, ahead)
+        return True
+    except ValueError:
+        return False

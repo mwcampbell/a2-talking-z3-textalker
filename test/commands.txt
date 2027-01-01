@@ -1,0 +1,17 @@
+look
+inventory
+take all
+north
+examine me
+south
+east
+xyzzy
+west
+drop all
+open door
+up
+wait
+score
+take all
+down
+look
