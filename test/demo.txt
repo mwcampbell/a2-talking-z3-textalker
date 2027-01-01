@@ -1,0 +1,28 @@
+idle
+load 0800 build/demo.bin
+load 4000 build/textalker.lz
+type CALL 2048\r
+wait 2
+idle
+screen
+keys n
+idle
+screen
+keys hello\r
+idle
+keys cat
+key Delete
+idle
+key ←
+idle
+keys r\r
+idle
+ctrl L
+idle
+key a
+idle
+key Esc
+idle
+fast 90 the quick brown fox\r
+idle
+screen
